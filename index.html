@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breaking Bad Episode Guessing Game</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        primary: "#10b981",
+        "background-light": "#f8fafc",
+        "background-dark": "#0f172a",
+        "panel-dark": "#1e293b",
+        correct: "#10b981",
+        incorrect: "#ef4444"
+      },
+      fontFamily: {
+        display: ["Montserrat", "sans-serif"],
+        marker: ["Permanent Marker", "cursive"]
+      },
+      borderRadius: {
+        DEFAULT: "0.75rem"
+      }
+    }
+  }
+};
+</script>
+<style>
+    /* Font for episode title */
+#episode-title {
+  font-family: "ITC Avant Garde Gothic", "Avant Garde", Futura, sans-serif;
+  font-weight: bold;
+}
+.glow-border {
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.1);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 10px;
+}
+
+/* Episode Grid */
+.episode-grid-wrapper {
+  width: 100%;
+}
+.episode-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(60px, 1fr));
+  grid-template-rows: repeat(16, minmax(50px, 1fr));
+  gap: 6px;
+  padding: 6px;
+}
+.episode-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+  border-radius: 0.75rem;
+  border: 1px solid #94a3b8;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  cursor: default;
+  transition: all 0.2s;
+  word-wrap: break-word;
+  white-space: normal;
+  font-size: 0.875rem;
+}
+.episode-cell.correct {
+  background-color: #10b981;
+  color: white;
+  border-color: #10b981;
+}
+.episode-cell.incorrect {
+  background-color: #ef4444;
+  color: white;
+  border-color: #ef4444;
+}
+
+@media (max-width: 640px) {
+  .episode-cell {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 0.7rem;
+  }
+}
+</style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen font-display transition-colors duration-300">
+
+<div class="container mx-auto p-4 lg:p-8 h-screen flex flex-col">
+  <div class="flex flex-col lg:flex-row gap-6 h-full overflow-hidden">
+
+    <!-- Sidebar/Game Panel -->
+    <aside class="w-full lg:w-1/3 xl:w-1/4 flex flex-col gap-6">
+      <div class="bg-white dark:bg-panel-dark p-8 rounded-2xl glow-border flex flex-col items-center text-center h-full">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/7/77/Breaking_Bad_logo.svg" class="w-52 mb-4">
+        <h1 class="text-4xl md:text-5xl font-black tracking-widest mb-2 text-primary">Episode Guessing Game</h1>
+        <p id="episode-title" class="text-xl font-marker mb-6"></p>
+
+        <div class="w-full grid grid-cols-2 gap-4 mb-4">
+          <div class="space-y-2">
+            <label class="text-xs uppercase font-bold opacity-60 block text-left">Season</label>
+            <input type="number" id="season-input" min="1" max="5" class="w-full bg-slate-100 dark:bg-slate-800 border rounded-xl text-center py-3 text-xl font-bold focus:ring-2 focus:ring-primary">
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs uppercase font-bold opacity-60 block text-left">Episode</label>
+            <input type="number" id="episode-input" min="1" max="16" class="w-full bg-slate-100 dark:bg-slate-800 border rounded-xl text-center py-3 text-xl font-bold focus:ring-2 focus:ring-primary">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 w-full mb-4">
+          <button id="submit-btn" class="w-full bg-primary hover:bg-green-500 text-slate-900 font-bold py-4 rounded-xl shadow-lg shadow-green-500/20 transition-all active:scale-95 flex items-center justify-center gap-2">
+            <span class="material-icons">send</span> Submit
+          </button>
+          <button id="restart-btn" class="w-full bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 font-bold py-3 rounded-xl transition-all active:scale-95 text-sm">
+            Restart
+          </button>
+        </div>
+
+        <p class="feedback text-lg font-bold mb-2" id="feedback"></p>
+        <div class="w-full grid grid-cols-2 gap-4 text-sm">
+          <div class="bg-correct/10 p-3 rounded-lg text-center">
+            <span class="block text-[10px] uppercase font-bold text-correct mb-1">Correct</span>
+            <span class="text-xl font-black text-correct" id="score">0</span>
+          </div>
+          <div class="bg-incorrect/10 p-3 rounded-lg text-center">
+            <span class="block text-[10px] uppercase font-bold text-incorrect mb-1">Incorrect</span>
+            <span class="text-xl font-black text-incorrect" id="incorrect-score">0</span>
+          </div>
+        </div>
+        <p class="text-xs mt-2">High Score: <span id="high-score">0</span></p>
+        <p class="text-xs">Last Played: <span id="last-played">-</span></p>
+      </div>
+    </aside>
+
+    <!-- Main Grid -->
+    <main class="flex-grow bg-white dark:bg-panel-dark rounded-2xl glow-border flex flex-col overflow-hidden">
+      <header class="p-6 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
+        <div class="flex items-center gap-4">
+          <span class="material-icons text-primary">grid_view</span>
+          <h3 class="font-bold uppercase tracking-widest text-sm">Episode Grid</h3>
+        </div>
+      </header>
+      <div class="p-4 flex-grow overflow-auto custom-scrollbar">
+        <div class="episode-grid-wrapper overflow-x-auto">
+          <div class="episode-grid" id="episodeGrid"></div>
+        </div>
+      </div>
+      <footer class="p-4 bg-slate-50 dark:bg-slate-800/30 border-t border-slate-200 dark:border-slate-700 text-center text-[10px] opacity-40 font-bold uppercase tracking-widest">
+        Breaking Bad Episode Grid
+      </footer>
+    </main>
+
+  </div>
+</div>
+
+<button class="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-white dark:bg-panel-dark shadow-2xl flex items-center justify-center border border-slate-200 dark:border-slate-700 hover:scale-110 transition-transform" onclick="document.documentElement.classList.toggle('dark')">
+  <span class="material-icons dark:hidden text-slate-800">dark_mode</span>
+  <span class="material-icons hidden dark:block text-yellow-400">light_mode</span>
+</button>
+
+<script>
+const episodes = [
+  { title: "Pilot", season: 1, episode: 1 },
+  { title: "Cat's in the Bag...", season: 1, episode: 2 },
+  { title: "And the Bag's in the River", season: 1, episode: 3 },
+  { title: "Cancer Man", season: 1, episode: 4 },
+  { title: "Gray Matter", season: 1, episode: 5 },
+  { title: "Crazy Handful of Nothin'", season: 1, episode: 6 },
+  { title: "A No-Rough-Stuff-Type Deal", season: 1, episode: 7 },
+  { title: "Seven Thirty-Seven", season: 2, episode: 1 },
+  { title: "Grilled", season: 2, episode: 2 },
+  { title: "Bit by a Dead Bee", season: 2, episode: 3 },
+  { title: "Down", season: 2, episode: 4 },
+  { title: "Breakage", season: 2, episode: 5 },
+  { title: "Peekaboo", season: 2, episode: 6 },
+  { title: "Negro y Azul", season: 2, episode: 7 },
+  { title: "Better Call Saul", season: 2, episode: 8 },
+  { title: "4 Days Out", season: 2, episode: 9 },
+  { title: "Over", season: 2, episode: 10 },
+  { title: "Mandala", season: 2, episode: 11 },
+  { title: "Phoenix", season: 2, episode: 12 },
+  { title: "ABQ", season: 2, episode: 13 },
+  { title: "No Más", season: 3, episode: 1 },
+  { title: "Caballo sin Nombre", season: 3, episode: 2 },
+  { title: "I.F.T.", season: 3, episode: 3 },
+  { title: "Green Light", season: 3, episode: 4 },
+  { title: "Más", season: 3, episode: 5 },
+  { title: "Sunset", season: 3, episode: 6 },
+  { title: "One Minute", season: 3, episode: 7 },
+  { title: "I See You", season: 3, episode: 8 },
+  { title: "Kafkaesque", season: 3, episode: 9 },
+  { title: "Fly", season: 3, episode: 10 },
+  { title: "Abiquiu", season: 3, episode: 11 },
+  { title: "Half Measures", season: 3, episode: 12 },
+  { title: "Full Measure", season: 3, episode: 13 },
+  { title: "Box Cutter", season: 4, episode: 1 },
+  { title: "Thirty-Eight Snub", season: 4, episode: 2 },
+  { title: "Open House", season: 4, episode: 3 },
+  { title: "Bullet Points", season: 4, episode: 4 },
+  { title: "Shotgun", season: 4, episode: 5 },
+  { title: "Cornered", season: 4, episode: 6 },
+  { title: "Problem Dog", season: 4, episode: 7 },
+  { title: "Hermanos", season: 4, episode: 8 },
+  { title: "Bug", season: 4, episode: 9 },
+  { title: "Salud", season: 4, episode: 10 },
+  { title: "Crawl Space", season: 4, episode: 11 },
+  { title: "End Times", season: 4, episode: 12 },
+  { title: "Face Off", season: 4, episode: 13 },
+  { title: "Live Free or Die", season: 5, episode: 1 },
+  { title: "Madrigal", season: 5, episode: 2 },
+  { title: "Hazard Pay", season: 5, episode: 3 },
+  { title: "Fifty-One", season: 5, episode: 4 },
+  { title: "Dead Freight", season: 5, episode: 5 },
+  { title: "Buyout", season: 5, episode: 6 },
+  { title: "Say My Name", season: 5, episode: 7 },
+  { title: "Gliding Over All", season: 5, episode: 8 },
+  { title: "Blood Money", season: 5, episode: 9 },
+  { title: "Buried", season: 5, episode: 10 },
+  { title: "Confessions", season: 5, episode: 11 },
+  { title: "Rabid Dog", season: 5, episode: 12 },
+  { title: "To'hajiilee", season: 5, episode: 13 },
+  { title: "Ozymandias", season: 5, episode: 14 },
+  { title: "Granite State", season: 5, episode: 15 },
+  { title: "Felina", season: 5, episode: 16 }
+];
+
+let remainingEpisodes = [];
+let currentEpisode = null;
+let correct = 0;
+let incorrect = 0;
+
+const grid = document.getElementById("episodeGrid");
+const feedbackEl = document.getElementById("feedback");
+
+function buildGrid() {
+  grid.innerHTML = "";
+  const maxSeasons = 5;
+  const maxEpisodes = 16;
+
+  for (let ep = 1; ep <= maxEpisodes; ep++) {
+    for (let season = 1; season <= maxSeasons; season++) {
+      const exists = episodes.find(e => e.season === season && e.episode === ep);
+      const cell = document.createElement("div");
+      cell.className = "episode-cell";
+      if (exists) {
+        cell.id = `s${season}e${ep}`;
+        cell.textContent = `S${season}E${ep}`;
+      } else {
+        cell.style.visibility = "hidden";
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function updateStats() {
+  document.getElementById("score").innerText = correct;
+  document.getElementById("incorrect-score").innerText = incorrect;
+
+  const high = Number(localStorage.getItem("bbHighScore") || 0);
+  if (correct > high) localStorage.setItem("bbHighScore", correct);
+
+  document.getElementById("high-score").innerText = localStorage.getItem("bbHighScore");
+  const today = new Date().toLocaleDateString();
+  localStorage.setItem("bbLastPlayed", today);
+  document.getElementById("last-played").innerText = today;
+}
+
+function nextEpisode() {
+  feedbackEl.innerText = "";
+  if (remainingEpisodes.length === 0) {
+    document.getElementById("episode-title").innerText = "Game complete";
+    return;
+  }
+
+
+  const index = Math.floor(Math.random() * remainingEpisodes.length);
+  currentEpisode = remainingEpisodes.splice(index, 1)[0];
+  document.getElementById("episode-title").innerText = `"${currentEpisode.title}"`;
+  document.getElementById("season-input").value = "";
+  document.getElementById("episode-input").value = "";
+}
+
+document.getElementById("submit-btn").onclick = () => {
+  if (!currentEpisode) return;
+  const s = Number(document.getElementById("season-input").value);
+  const e = Number(document.getElementById("episode-input").value);
+
+  if (s === currentEpisode.season && e === currentEpisode.episode) {
+    correct++;
+    document.getElementById(`s${s}e${e}`).classList.add("correct");
+    feedbackEl.innerText = "Correct!";
+  } else {
+    incorrect++;
+    document.getElementById(`s${currentEpisode.season}e${currentEpisode.episode}`).classList.add("incorrect");
+    feedbackEl.innerText = `Incorrect. Correct answer was Season ${currentEpisode.season} Episode ${currentEpisode.episode}`;
+  }
+  updateStats();
+  setTimeout(nextEpisode, 1500);
+};
+
+document.getElementById("restart-btn").onclick = () => {
+  correct = 0;
+  incorrect = 0;
+  remainingEpisodes = [...episodes];
+  feedbackEl.innerText = "";
+  buildGrid();
+  updateStats();
+  nextEpisode();
+};
+
+buildGrid();
+remainingEpisodes = [...episodes];
+updateStats();
+nextEpisode();
+</script>
+
+</body>
+</html>
