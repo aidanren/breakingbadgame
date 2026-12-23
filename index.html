@@ -276,10 +276,8 @@ function updateStats() {
   const high = Number(localStorage.getItem("bbHighScore") || 0);
   if (correct > high) localStorage.setItem("bbHighScore", correct);
 
-  document.getElementById("high-score").innerText = localStorage.getItem("bbHighScore");
-  const today = new Date().toLocaleDateString();
-  localStorage.setItem("bbLastPlayed", today);
-  document.getElementById("last-played").innerText = today;
+  document.getElementById("high-score").innerText = localStorage.getItem("bbHighScore") || 0;
+  document.getElementById("last-played").innerText = localStorage.getItem("bbLastPlayed") || "-";
 }
 
 function nextEpisode() {
@@ -288,7 +286,6 @@ function nextEpisode() {
     document.getElementById("episode-title").innerText = "Game complete";
     return;
   }
-
 
   const index = Math.floor(Math.random() * remainingEpisodes.length);
   currentEpisode = remainingEpisodes.splice(index, 1)[0];
@@ -311,6 +308,7 @@ document.getElementById("submit-btn").onclick = () => {
     document.getElementById(`s${currentEpisode.season}e${currentEpisode.episode}`).classList.add("incorrect");
     feedbackEl.innerText = `Incorrect. Correct answer was Season ${currentEpisode.season} Episode ${currentEpisode.episode}`;
   }
+  localStorage.setItem("bbLastPlayed", new Date().toLocaleDateString());
   updateStats();
   setTimeout(nextEpisode, 1500);
 };
